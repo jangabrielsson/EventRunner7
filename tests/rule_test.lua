@@ -179,6 +179,18 @@ local function main(er)
     tostring(pr4.lastError):match("Table is read%-only — can't assign to 'lamp'") or "",
     "Table is read-only — can't assign to 'lamp'")
 
+  -- ── failed loads return a crash-guard sentinel ───────────────────────
+  local fr, frErr = er.eval("==> parse error here", {verbosity="silent"})
+  check("failed load: returns table, not nil", type(fr), "table")
+  check("failed load: second return is errmsg", type(frErr), "string")
+  check("failed load: tostring reads as nil", tostring(fr), "nil")
+  fr.start() fr:disable() fr:enable() fr:run() fr:terminate() fr:recompile()
+  check("failed load: method chain is crash-free", true, true)
+
+  local fr2 = er.eval("true => log('no triggers')", {verbosity="silent"})
+  check("failed load: registration error also sentinel", type(fr2), "table")
+  check("failed load: sentinel is truthy guard", fr2 ~= nil, true)
+
   -- ── rule object shape ─────────────────────────────────────────────────
   local r = er.eval("tvar == 5 => return 1")
   r.verbosity = "silent"

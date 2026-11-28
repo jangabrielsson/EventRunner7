@@ -69,9 +69,12 @@ local function main(er)
   assert_truthy(type(plus1h) == "number" and plus1h > 1e9,
     "+/: returns epoch timestamp")
 
-  -- uptime is nil in flua offline mode (no HC3 API); just verify it's a number or nil
-  local up = er.eval("return uptime")
-  assert_truthy(up == nil or (type(up) == "number" and up >= 0),
+  -- uptime is unavailable in flua offline mode (no HC3 API): either the
+  -- expression evaluates to a number, or the eval fails — signaled by the
+  -- crash-guard sentinel + errmsg — either way not a crash.
+  local up, upErr = er.eval("return uptime")
+  assert_truthy((up == nil or (type(up) == "number" and up >= 0))
+    or (type(up) == "table" and type(upErr) == "string"),
     "uptime: nil or non-negative")
 
   -- midnight (epoch of today at 00:00)

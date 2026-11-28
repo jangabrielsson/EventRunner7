@@ -1192,13 +1192,29 @@ function ruleRunner(f, ctx, perInvokeOpts)
   end
 end
 
-local nillWithStart = nil --setmetatable({start = function() end}, {__tostring = function() return "nil" end})
+-- Failed rule/expression loads return a crash-guard sentinel instead of nil,
+-- so method chains like rule("...").start() don't abort main when the rule
+-- failed to load. The real error was already logged ❌ with source
+-- annotation; the methods here are silent no-ops, and tostring() still
+-- yields "nil" so failed loads print like before. The second return value
+-- is the error message, as before.
+local function nop() end
+local evalFailMT = {
+  __tostring = function() return "nil" end,
+  __index = {
+    start = nop, run = nop, disable = nop, enable = nop,
+    terminate = nop, recompile = nop, killTimers = nop,
+  }
+}
+local function evalFail() return setmetatable({}, evalFailMT) end
+
 -- eval(src) compiles and runs EventScript source.
 --   Rule form  ("cond => action"): registers the rule, returns the rule object.
 --   Sync expr  ("1+2"):            returns the value(s) and logs 📋.
 --   Async expr ("wait(n); ..."):   returns nil, logs 💤; logs 📋 when done.
---   Failure: returns (nil, errmsg) — so callers can distinguish a failed
---   eval from an async/suspended one (which returns plain nil).
+--   Failure: returns (crash-guard sentinel, errmsg) — method chains are safe,
+--   the error was already logged, and the second return distinguishes a
+--   failed eval from an async/suspended one (which returns plain nil).
 local function eval(src,opts)
   opts = opts or {}
   setmetatable(ER.er.opts, {__index = dfltPrefix}) -- override default options with provided ones, need to do it here as user may have reassigned ER.er.opts
@@ -1210,7 +1226,7 @@ local function eval(src,opts)
     if not ok then
       if not opts.throw then
         printErr(opts.errorPrefix, fmtErr(err, src))
-        return nillWithStart, fmtErr(err, nil)  -- explicit failure status (hinted)
+        return evalFail(), fmtErr(err, nil)  -- explicit failure status (hinted)
       end
       error(err, 0)
     end
@@ -1245,7 +1261,7 @@ local function eval(src,opts)
     end
   end
 
-  if errmsg then return nillWithStart, errmsg end
+  if errmsg then return evalFail(), errmsg end
   return result and table.unpack(result, 1, result.n)
 end
 

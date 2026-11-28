@@ -60,7 +60,7 @@ local function main(er)
   -- dim is a set-only command (no getter): using it in a condition must
   -- fail at compile with a clear message, not a nil-call on .get.
   local v, err = er.eval("dim:dim == 5 => step = 1")
-  assert_truthy(v == nil and type(err) == "string",
+  assert_truthy(type(v) == "table" and type(err) == "string",
     "write-only: eval fails on get of set-only property")
   if type(err) == "string" then
     assert_truthy(err:find("no such property", 1, true) ~= nil,

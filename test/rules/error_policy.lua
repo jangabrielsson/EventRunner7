@@ -50,9 +50,10 @@ local function main(er)
   r5:run()                    -- streak = 1 again, still live
   assert_truthy(not r5._disabled, "enable: resets the counter")
 
-  -- eval returns explicit failure status: nil, errmsg
+  -- eval returns explicit failure status: crash-guard sentinel, errmsg
   local v, err = er.eval("1 +")
-  assert_truthy(v == nil and type(err) == "string", "eval: returns nil, err on failure")
+  assert_truthy(type(v) == "table" and type(err) == "string",
+    "eval: returns crash-guard sentinel, err on failure")
 
   -- Regression: errors in resumed continuations (after wait/since/async)
   -- must reach ruleError — it was once referenced before its local
