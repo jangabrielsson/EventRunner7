@@ -2,7 +2,7 @@ fibaro.ER = fibaro.ER or {}
 local ER = fibaro.ER
 local vm
 
-local _VERSION = "0.2.14"
+local _VERSION = "0.2.15"
 fibaro.EventRunnerVersion = _VERSION
 
 local fmt = string.format

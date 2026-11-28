@@ -1,5 +1,22 @@
 # Changelog
 
+## [v0.2.15] - 2026-11-28
+
+## Changes in v0.2.15
+
+- ✨ **Feature**: fix
+- ✨ **Feature**: fix(eval): crash-guard sentinel on failed load
+  - rule("...").start() on a broken rule returned nil, and .start()
+  - on nil aborted main so the remaining rules never loaded. Failed
+  - loads now return a sentinel with silent no-op lifecycle methods;
+  - tostring still yields "nil" and the second return is still the
+  - error message.
+  - Test contract updates in error_policy, thermostat_mode and
+  - expr/time reflect the new failure value.
+
+
+*Generated automatically from git commits*
+
 ## [v0.2.14] - 2026-11-27
 
 ## Changes in v0.2.14
