@@ -1,5 +1,20 @@
 # Changelog
 
+## [v0.2.16] - 2026-12-01
+
+## Changes in v0.2.16
+
+- ✨ **Feature**: rel
+- ✨ **Feature**: fix(methodcall): targeted error for called device properties
+  - thermostats:thermostatMode('Heat') (ER6 call form) surfaced as a bare
+  - 'attempt to call a nil value', sending users to er.defglobals instead
+  - of the syntax. METHODCALL is now a CSP instruction that raises a
+  - targeted error echoing the 'obj:method' source span and suggesting
+  - the assignment form; real functions keep their exact call semantics.
+
+
+*Generated automatically from git commits*
+
 ## [v0.2.15] - 2026-11-28
 
 ## Changes in v0.2.15
