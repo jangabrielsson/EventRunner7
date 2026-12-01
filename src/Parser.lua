@@ -184,7 +184,16 @@ local function module(ER)
           local t2 = peek(1)
           if t2 and (t2.type == 'lpar' or t2.type == 'lbra' or t2.type == 'string') then
             local args = parseArgs()
-            base = P({'METHODCALL', base, name, table.unpack(args)}, nametok)
+            local node = {'METHODCALL', base, name, table.unpack(args)}
+            P(node, nametok)
+            -- span the whole 'obj:method' expression (like GETPROP) and keep
+            -- its source text for targeted runtime error messages
+            if base._pos then
+              node._pos = base._pos
+              node._len = nametok.pos + nametok.len - base._pos
+              node._text = src:sub(node._pos, node._pos + node._len - 1)
+            end
+            base = node
             isCall = true
           else
             -- span the whole 'obj:prop' expression, not just the name

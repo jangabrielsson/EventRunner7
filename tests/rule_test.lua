@@ -191,6 +191,27 @@ local function main(er)
   check("failed load: registration error also sentinel", type(fr2), "table")
   check("failed load: sentinel is truthy guard", fr2 ~= nil, true)
 
+  -- ── METHODCALL: targeted error for device-property call form ─────────
+  er.triggerVars.th = {451, 455}
+  local mr = er.eval("tvar == 5 => th:thermostatMode('Heat')")
+  mr.verbosity = "silent"
+  er.triggerVars.tvar = 5
+  mr:run()
+  er.triggerVars.tvar = 0
+  local merr = tostring(mr.lastError)
+  check("methodcall: device-property hint",
+    merr:match("'thermostatMode' is not a function") or "",
+    "'thermostatMode' is not a function")
+  check("methodcall: suggestion echoes source text",
+    merr:find("th:thermostatMode = value", 1, true) ~= nil, true)
+  check("methodcall: no bare nil-call message",
+    merr:find("attempt to call a nil value", 1, true) == nil, true)
+
+  -- real Lua functions on tables still callable via method syntax
+  er.triggerVars.util = { double = function(_, x) return x * 2 end }
+  check("methodcall: real function still callable",
+    er.eval("return util:double(21)"), 42)
+
   -- ── rule object shape ─────────────────────────────────────────────────
   local r = er.eval("tvar == 5 => return 1")
   r.verbosity = "silent"

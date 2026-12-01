@@ -436,13 +436,14 @@ end
 
 comp.METHODCALL = function(ast)
   -- ast = {'METHODCALL', obj, method_name, a1, a2, ...}
-  local obj_csp = compile(ast[2])
-  local method_name = ast[3]
-  -- We need obj twice (as receiver and as self).  Use a LET to evaluate once.
-  -- LET '__self__' = obj IN CALL(INDEX(GET '__self__', method), GET '__self__', args...)
-  local call = {'CALL', {'INDEX', {'GET', '__self__'}, method_name}, {'GET', '__self__'}}
+  -- Lowers to the registered METHODCALL instruction: obj is evaluated once,
+  -- the method is looked up, and a non-function lookup raises a targeted
+  -- error ("device properties are assigned, not called") instead of a bare
+  -- "attempt to call a nil value". ast._text is the 'obj:method' source
+  -- span (set by the parser) echoed in that message.
+  local call = {'METHODCALL', compile(ast[2]), ast[3], ast._text or ''}
   for i = 4, #ast do call[#call + 1] = compile(ast[i]) end
-  return {'LET', '__self__', obj_csp, call}
+  return call
 end
 
 function comp.GV(ast) return {'GETVAR', 'GV', ast[2]} end

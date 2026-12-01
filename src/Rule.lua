@@ -1303,6 +1303,7 @@ end
 -- EventScript specific CSP functions
 local function addCSPfuns()
   local TR = vm.expr.TR
+  local expr = vm.expr
   local trace, ca = vm.trace, vm.ca
   local ctx = vm.getCTX
 
@@ -1331,6 +1332,42 @@ local function addCSPfuns()
     end
   end
   
+  -- METHODCALL(obj_expr, method_name, text, arg_exprs...) — like CALL on
+  -- INDEX(obj, method_name), but a non-function lookup raises a targeted
+  -- error instead of a bare "attempt to call a nil value": the usual
+  -- mistake is calling a device property (thermostats:thermostatMode('Heat'))
+  -- where ER7 uses assignment. text is the 'obj:method' source span set by
+  -- the parser and echoed in the message.
+  local function METHODCALL(obj_expr, method_name, text, ...)
+    local arg_exprs = {...}
+    return function(cont)
+      local c = ctx()
+      local mypos = c:getCurpos()  -- position of the whole 'obj:method' span
+      return obj_expr(TR(function(obj)
+        trace("METHODCALL", tostring(obj), method_name)
+        -- numbers can't be indexed at all; strings/tables can (string has
+        -- the standard library metatable, so real methods still resolve)
+        local f
+        if type(obj) ~= 'number' then f = obj[method_name] end
+        if type(f) ~= 'function' then
+          local msg
+          if type(obj) == 'table' or type(obj) == 'number' then
+            if text and text ~= '' then
+              msg = fmt("'%s' is not a function — device properties are assigned, not called: %s = value (or read without parentheses: %s)", method_name, text, text)
+            else
+              msg = fmt("'%s' is not a function — device properties are assigned, not called: :%s = value", method_name, method_name)
+            end
+          else
+            msg = fmt("'%s' is not a function on a %s value", method_name, type(obj))
+          end
+          c:setCurpos(mypos)  -- restore: obj eval clobbered it
+          error(msg, 0)
+        end
+        return expr.CALL(expr.CONST(f), expr.CONST(obj), table.unpack(arg_exprs))(cont)
+      end))
+    end
+  end
+
   -- GETVAR reads special vars.
   local function GETVAR(typ,name)
     return function(cont)
@@ -1408,6 +1445,14 @@ local function addCSPfuns()
     SETPROP = {
       impl = SETPROP,
       compile = function(t) return SETPROP(ca(t[2]), t[3], ca(t[4])) end
+    },
+    METHODCALL = {
+      impl = METHODCALL,
+      compile = function(t)
+        local args = {}
+        for i = 5, #t do args[#args + 1] = ca(t[i]) end
+        return METHODCALL(ca(t[2]), t[3], t[4], table.unpack(args))
+      end
     },
     GETVAR = {
       impl = GETVAR,
