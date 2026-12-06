@@ -179,6 +179,22 @@ local function main(er)
     tostring(pr4.lastError):match("Table is read%-only — can't assign to 'lamp'") or "",
     "Table is read-only — can't assign to 'lamp'")
 
+  -- colon on a protectTable (name→id map) must give the "table without
+  -- objects" diagnostic, not a misleading "path..1" nil-key error
+  -- (regression: getProp's obj[1] probe used to trip protectTable's __index).
+  er.triggerVars.home = er.protectTable({ slaapkamer = { pir = 213, radar = 223 } }, "HomeTable")
+  local pr5 = er.eval("tvar == 5 => return home.slaapkamer:pir")
+  pr5.verbosity = "silent"
+  er.triggerVars.tvar = 5
+  pr5:run()
+  er.triggerVars.tvar = 0
+  local perr5 = tostring(pr5.lastError)
+  check("protectTable: colon on map gives objects diagnostic",
+    perr5:match("invalid property access on table without objects :pir") or "",
+    "invalid property access on table without objects :pir")
+  check("protectTable: no misleading path-key noise",
+    perr5:find("slaapkamer%.1") == nil and perr5:find("has no key") == nil, true)
+
   -- ── failed loads return a crash-guard sentinel ───────────────────────
   local fr, frErr = er.eval("==> parse error here", {verbosity="silent"})
   check("failed load: returns table, not nil", type(fr), "table")

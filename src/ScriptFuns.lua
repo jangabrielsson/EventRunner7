@@ -20,7 +20,11 @@ local function module(ER)
       return ER.propFilters[key](values)
     end
     if type(obj) == 'table' then
-      assert(obj[1], "#invalid property access on table without objects :"..tostring(key))
+      -- Probe with next() first: protectTable proxies have an empty raw table, so
+      -- next() returns nil and short-circuits before obj[1] can trip their __index
+      -- (which would emit a misleading "path..key" error). Genuine tables then get
+      -- the plain obj[1] list check. (HC3 Lua has no rawget.)
+      assert(next(obj) and obj[1], "#invalid property access on table without objects :"..tostring(key))
       local fobj = ER.resolvePropObject(obj[1],key)
       if not fobj:hasGetProp(key) then error("#no such property :"..tostring(key).." (get)"..ER._propSuggest(fobj, key)) end
       local reduce = fobj:hasReduce(key)
