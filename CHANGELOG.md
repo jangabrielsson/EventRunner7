@@ -1,5 +1,14 @@
 # Changelog
 
+## [v0.2.17] - 2026-12-06
+
+## Changes in v0.2.17
+
+- ✨ **Feature**: fix error message
+
+
+*Generated automatically from git commits*
+
 ## [v0.2.16] - 2026-12-01
 
 ## Changes in v0.2.16
